@@ -4,6 +4,7 @@ import RefuelDistanceChart from "./RefuelDistanceChart";
 import RefuelTankUsageChart from "./RefuelTankUsageChart";
 import RefuelDistributionChart from "./RefuelDistributionChart";
 import RefuelCostPer100kmChart from "./RefuelCostPer100kmChart";
+import RefuelCostChart from "./RefuelCostChart";
 import RefuelDaysBetweenChart from "./RefuelDaysBetweenChart";
 import SummaryCard from "../common/SummaryCard";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
@@ -112,6 +113,11 @@ export default function RefuelStats({
       <RefuelTankUsageChart refuelData={refuels} fuelTankSize={fuelTankSize} />
       <RefuelDaysBetweenChart refuelData={refuels} />
       <RefuelCostPer100kmChart refuelData={refuels} />
+      <RefuelCostChart
+        refuelData={refuels}
+        startDate={filterDates.start_date}
+        endDate={filterDates.end_date}
+      />
       <RefuelConsumptionChart refuelData={refuels} />
       <RefuelDistributionChart refuelData={refuels} />
     </StackLayout>

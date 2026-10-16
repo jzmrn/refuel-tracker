@@ -223,6 +223,8 @@ export const en: TranslationStructure = {
     maxCost: "Max Cost",
     avgCost: "Avg Cost",
     costRange: "Cost Range",
+    costOverTime: "Refueling Costs Over Time",
+    noCostOverTimeData: "No refueling cost data available",
 
     // RefuelDistributionChart labels
     refuelDistribution: "Refuel Distribution",

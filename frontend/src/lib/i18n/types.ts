@@ -220,6 +220,8 @@ export interface TranslationStructure {
     maxCost: string;
     avgCost: string;
     costRange: string;
+    costOverTime: string;
+    noCostOverTimeData: string;
 
     // RefuelDistributionChart labels
     refuelDistribution: string;

@@ -224,6 +224,8 @@ export const de: TranslationStructure = {
     maxCost: "Max. Kosten",
     avgCost: "Ø Kosten",
     costRange: "Kostenspanne",
+    costOverTime: "Tankkosten im Zeitverlauf",
+    noCostOverTimeData: "Keine Tankkostendaten verfügbar",
 
     // RefuelDistributionChart labels
     refuelDistribution: "Tankverteilung",
