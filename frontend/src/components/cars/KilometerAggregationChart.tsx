@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   BarChart,
   Bar,
@@ -12,6 +12,7 @@ import { axisConfig, useGridConfig, useChartKey } from "@/lib/chartConfig";
 import { useTranslation, useLocalization } from "@/lib/i18n/LanguageContext";
 import type { KilometerPeriodAggregate } from "@/lib/api";
 import { useIsMobile } from "@/lib/hooks/useIsMobile";
+import { MobileChartCard } from "@/components/common/MobileChartCard";
 
 interface KilometerAggregationChartProps {
   data: KilometerPeriodAggregate[];
@@ -27,6 +28,9 @@ const KilometerAggregationChart: React.FC<KilometerAggregationChartProps> = ({
   const gridConfig = useGridConfig();
   const chartKey = useChartKey(data);
   const isMobile = useIsMobile();
+  const [selectedPoint, setSelectedPoint] = useState<
+    (KilometerPeriodAggregate & { label: string }) | null
+  >(null);
 
   const chartData = useMemo(
     () =>
@@ -63,6 +67,20 @@ const KilometerAggregationChart: React.FC<KilometerAggregationChartProps> = ({
     );
   };
 
+  const renderTooltipContent = (
+    point: KilometerPeriodAggregate & { label: string },
+  ) => (
+    <>
+      <p className="font-medium text-primary mb-1">{point.label}</p>
+      <p className="text-sm">
+        {`${t.kilometers.kilometersDriven}: `}
+        <span className="text-blue-600 dark:text-blue-400 font-semibold">
+          {formatKilometers(point.kilometers_driven)}
+        </span>
+      </p>
+    </>
+  );
+
   return (
     <div>
       <ResponsiveContainer width="100%" height={320}>
@@ -74,6 +92,16 @@ const KilometerAggregationChart: React.FC<KilometerAggregationChartProps> = ({
             right: 10,
             left: 10,
             bottom: 10,
+          }}
+          onMouseMove={(state: any) => {
+            if (isMobile && state.activePayload?.[0]?.payload) {
+              setSelectedPoint(state.activePayload[0].payload);
+            }
+          }}
+          onClick={(state: any) => {
+            if (isMobile && state?.activePayload?.[0]?.payload) {
+              setSelectedPoint(state.activePayload[0].payload);
+            }
           }}
         >
           <CartesianGrid {...gridConfig} />
@@ -94,6 +122,12 @@ const KilometerAggregationChart: React.FC<KilometerAggregationChartProps> = ({
           />
         </BarChart>
       </ResponsiveContainer>
+
+      {isMobile && chartData.length > 0 && (
+        <MobileChartCard>
+          {renderTooltipContent(selectedPoint ?? chartData[0])}
+        </MobileChartCard>
+      )}
     </div>
   );
 };

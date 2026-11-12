@@ -143,6 +143,12 @@ export default function RefuelCostChart({
             </span>
           </p>
         ))}
+        {data.entries.length === 0 && (
+          <p className="flex justify-between gap-4">
+            <span className="text-gray-400">{t.refuels.totalCost}:</span>
+            <span className="text-secondary font-semibold">0.00 €</span>
+          </p>
+        )}
         {data.entries.length > 1 && (
           <p className="flex justify-between gap-4 border-t pt-2 mt-2">
             <span className="text-gray-400">{t.refuels.totalCost}:</span>

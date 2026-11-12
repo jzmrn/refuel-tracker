@@ -82,7 +82,7 @@ export default function StationCard({
     return (
       <div className="text-center w-20">
         <div className="text-3xl font-bold text-primary">
-          {renderSvgFuelPrice(price, { showCurrency: false })}
+          {isOpen ? renderSvgFuelPrice(price, { showCurrency: false }) : "-.--"}
         </div>
         <div className="text-xs mt-1">
           <span
@@ -109,7 +109,7 @@ export default function StationCard({
     return (
       <div className="text-center">
         <div className="text-2xl font-bold text-primary">
-          {renderSvgFuelPrice(price, { showCurrency: false })}
+          {isOpen ? renderSvgFuelPrice(price, { showCurrency: false }) : "-.--"}
         </div>
         <div className="text-[0.6rem] text-secondary">{label}</div>
       </div>
@@ -160,19 +160,17 @@ export default function StationCard({
         </div>
 
         {/* Right: Prices */}
-        {isOpen && (
-          <div className="flex-shrink-0">
-            <div className="flex gap-6">
-              {renderPriceColumn(priceE5, "e5", getFuelTypeLabel("e5", t))}
-              {renderPriceColumn(priceE10, "e10", getFuelTypeLabel("e10", t))}
-              {renderPriceColumn(
-                priceDiesel,
-                "diesel",
-                getFuelTypeLabel("diesel", t),
-              )}
-            </div>
+        <div className="flex-shrink-0">
+          <div className="flex gap-6">
+            {renderPriceColumn(priceE5, "e5", getFuelTypeLabel("e5", t))}
+            {renderPriceColumn(priceE10, "e10", getFuelTypeLabel("e10", t))}
+            {renderPriceColumn(
+              priceDiesel,
+              "diesel",
+              getFuelTypeLabel("diesel", t),
+            )}
           </div>
-        )}
+        </div>
 
         {/* Far Right: Favorite Button */}
         {(onAddToFavorites || onRemoveFromFavorites) && (
@@ -191,18 +189,17 @@ export default function StationCard({
       <div className="lg:hidden">
         <div className="flex items-center justify-between gap-4">
           {/* Left: Selected Price - only show if a specific fuel type is selected */}
-          {isOpen &&
-            (sortBy === "e5" || sortBy === "e10" || sortBy === "diesel") && (
-              <div className="flex-shrink-0 w-16">
-                {renderMobilePrice(priceE5, "e5", getFuelTypeLabel("e5", t))}
-                {renderMobilePrice(priceE10, "e10", getFuelTypeLabel("e10", t))}
-                {renderMobilePrice(
-                  priceDiesel,
-                  "diesel",
-                  getFuelTypeLabel("diesel", t),
-                )}
-              </div>
-            )}
+          {(sortBy === "e5" || sortBy === "e10" || sortBy === "diesel") && (
+            <div className="flex-shrink-0 w-16">
+              {renderMobilePrice(priceE5, "e5", getFuelTypeLabel("e5", t))}
+              {renderMobilePrice(priceE10, "e10", getFuelTypeLabel("e10", t))}
+              {renderMobilePrice(
+                priceDiesel,
+                "diesel",
+                getFuelTypeLabel("diesel", t),
+              )}
+            </div>
+          )}
 
           {/* Station Info */}
           <div className="flex-grow min-w-0">
