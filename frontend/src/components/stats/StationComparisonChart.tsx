@@ -23,6 +23,9 @@ import {
   CHART_HEIGHT,
   useChartDateFormatters,
   COMPARISON_TYPE_COLORS,
+  MobileChartTooltipCard,
+  useMobileTooltip,
+  createMobileTooltip,
 } from "./chartUtils";
 import type { StationComparisonResponse } from "@/lib/api";
 
@@ -49,7 +52,6 @@ export default function StationComparisonChart({
   const axisColor = useAxisColor();
   const chartKey = useChartKey(data);
   const { formatAxisDate, formatTooltipDate } = useChartDateFormatters();
-
   const { chartData, activeTypes } = useMemo(() => {
     const dateSet = new Set<string>();
     const byDate = new Map<string, Record<string, number>>();
@@ -83,6 +85,20 @@ export default function StationComparisonChart({
 
     return { chartData, activeTypes };
   }, [data]);
+  const { tooltip, setTooltip } = useMobileTooltip(
+    chartData.length > 0
+      ? createMobileTooltip(
+          chartData[0].date,
+          activeTypes
+            .map((type) => ({
+              name: labelMap[type] || type,
+              value: chartData[0][type] as number,
+              color: COMPARISON_TYPE_COLORS[type],
+            }))
+            .filter((entry) => entry.value != null),
+        )
+      : null,
+  );
 
   // Calculate Y-axis ticks ending in .009
   const ticks = useMemo(() => {
@@ -99,51 +115,61 @@ export default function StationComparisonChart({
   }
 
   return (
-    <div className={`w-full ${CHART_HEIGHT} -mx-2 sm:mx-0`}>
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart
-          key={chartKey}
-          data={chartData}
-          margin={{ top: 10, right: 10, left: 0, bottom: 10 }}
-        >
-          <CartesianGrid {...gridConfig} />
-          <XAxis
-            dataKey="date"
-            {...axisConfig.xAxis}
-            stroke={axisColor}
-            tickFormatter={formatAxisDate}
-          />
-          <YAxis
-            {...axisConfig.yAxis}
-            width={50}
-            stroke={axisColor}
-            domain={
-              ticks && ticks.length >= 2
-                ? [ticks[0], ticks[ticks.length - 1]]
-                : ["auto", "auto"]
-            }
-            tick={createYAxisTick(axisColor, renderSvgFuelPrice)}
-            ticks={ticks}
-          />
-          <Tooltip
-            content={
-              <ChartTooltip labelFormatter={formatTooltipDate} isFuelPrice />
-            }
-          />
-          {activeTypes.map((type) => (
-            <Line
-              key={type}
-              type="monotone"
-              dataKey={type}
-              stroke={COMPARISON_TYPE_COLORS[type]}
-              name={labelMap[type] || type}
-              strokeWidth={2}
-              dot={false}
-              connectNulls
+    <div className="w-full">
+      <div className={`w-full ${CHART_HEIGHT} -mx-2 sm:mx-0`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart
+            key={chartKey}
+            data={chartData}
+            margin={{ top: 10, right: 10, left: 0, bottom: 10 }}
+          >
+            <CartesianGrid {...gridConfig} />
+            <XAxis
+              dataKey="date"
+              {...axisConfig.xAxis}
+              stroke={axisColor}
+              tickFormatter={formatAxisDate}
             />
-          ))}
-        </LineChart>
-      </ResponsiveContainer>
+            <YAxis
+              {...axisConfig.yAxis}
+              width={50}
+              stroke={axisColor}
+              domain={
+                ticks && ticks.length >= 2
+                  ? [ticks[0], ticks[ticks.length - 1]]
+                  : ["auto", "auto"]
+              }
+              tick={createYAxisTick(axisColor, renderSvgFuelPrice)}
+              ticks={ticks}
+            />
+            <Tooltip
+              content={
+                <ChartTooltip
+                  labelFormatter={formatTooltipDate}
+                  isFuelPrice
+                  onMobileTooltipChange={setTooltip}
+                />
+              }
+            />
+            {activeTypes.map((type) => (
+              <Line
+                key={type}
+                type="monotone"
+                dataKey={type}
+                stroke={COMPARISON_TYPE_COLORS[type]}
+                name={labelMap[type] || type}
+                strokeWidth={2}
+                dot={false}
+                connectNulls
+              />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <MobileChartTooltipCard
+        tooltip={tooltip}
+        labelFormatter={formatTooltipDate}
+      />
     </div>
   );
 }

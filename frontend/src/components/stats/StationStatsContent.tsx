@@ -20,6 +20,7 @@ import StationAllFuelsDailyChart from "./StationAllFuelsDailyChart";
 import StationComparisonChart from "./StationComparisonChart";
 import { COMPARISON_TYPE_COLORS } from "./chartUtils";
 import { chartClassNames } from "@/lib/chartConfig";
+import { useIsMobile } from "@/lib/hooks/useIsMobile";
 
 const DAYS_OPTIONS = [30, 60, 90] as const;
 
@@ -72,6 +73,9 @@ function ComparisonLegend({
 }: {
   entries: { key: string; label: string }[];
 }) {
+  const isMobile = useIsMobile();
+  if (isMobile) return null;
+
   return (
     <div className={chartClassNames.legendContainer}>
       {entries.map((entry) => (

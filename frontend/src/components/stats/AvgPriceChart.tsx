@@ -17,7 +17,14 @@ import {
   createYAxisTick,
 } from "@/lib/chartConfig";
 import { renderSvgFuelPrice } from "@/lib/formatPrice";
-import { DetailAggregate, ChartTooltip, ChartLegend } from "./chartUtils";
+import {
+  DetailAggregate,
+  ChartTooltip,
+  ChartLegend,
+  MobileChartTooltipCard,
+  useMobileTooltip,
+  createMobileTooltip,
+} from "./chartUtils";
 
 interface ChartEntry {
   date: string;
@@ -67,6 +74,20 @@ export default function AvgPriceChart({
     return { chartData, entities };
   }, [data]);
 
+  const { tooltip, setTooltip } = useMobileTooltip(
+    chartData.length > 0
+      ? createMobileTooltip(
+          chartData[0].date,
+          entities
+            .map((entity) => ({
+              name: entity,
+              value: chartData[0][entity] as number,
+              color: colorMap.get(entity),
+            }))
+            .filter((entry) => entry.value != null),
+        )
+      : null,
+  );
   if (chartData.length === 0) return null;
 
   return (
@@ -91,7 +112,12 @@ export default function AvgPriceChart({
             tick={createYAxisTick(axisColor, renderSvgFuelPrice)}
           />
           <Tooltip
-            content={<ChartTooltip labelFormatter={formatMonthLabel} />}
+            content={
+              <ChartTooltip
+                labelFormatter={formatMonthLabel}
+                onMobileTooltipChange={setTooltip}
+              />
+            }
           />
           {entities.map((entity) => {
             const isOverlay = overlayEntities?.has(entity);
@@ -111,6 +137,10 @@ export default function AvgPriceChart({
           })}
         </LineChart>
       </ResponsiveContainer>
+      <MobileChartTooltipCard
+        tooltip={tooltip}
+        labelFormatter={formatMonthLabel}
+      />
       <ChartLegend
         data={data}
         colorMap={colorMap}

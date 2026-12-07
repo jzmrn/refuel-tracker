@@ -14,7 +14,14 @@ import {
   useAxisColor,
   useChartKey,
 } from "@/lib/chartConfig";
-import { DetailAggregate, ChartTooltip, ChartLegend } from "./chartUtils";
+import {
+  DetailAggregate,
+  ChartTooltip,
+  ChartLegend,
+  MobileChartTooltipCard,
+  useMobileTooltip,
+  createMobileTooltip,
+} from "./chartUtils";
 import { useLocalization } from "@/lib/i18n/LanguageContext";
 
 interface ChartEntry {
@@ -80,6 +87,20 @@ export default function PriceDirectionChart({
     return { chartData, entities };
   }, [data, direction]);
 
+  const { tooltip, setTooltip } = useMobileTooltip(
+    chartData.length > 0
+      ? createMobileTooltip(
+          chartData[0].date,
+          entities
+            .map((entity) => ({
+              name: entity,
+              value: chartData[0][entity] as number,
+              color: colorMap.get(entity),
+            }))
+            .filter((entry) => entry.value != null),
+        )
+      : null,
+  );
   if (chartData.length === 0) return null;
 
   return (
@@ -107,6 +128,7 @@ export default function PriceDirectionChart({
               <ChartTooltip
                 labelFormatter={formatMonthLabel}
                 isFuelPrice={false}
+                onMobileTooltipChange={setTooltip}
               />
             }
           />
@@ -128,6 +150,11 @@ export default function PriceDirectionChart({
           })}
         </LineChart>
       </ResponsiveContainer>
+      <MobileChartTooltipCard
+        tooltip={tooltip}
+        labelFormatter={formatMonthLabel}
+        isFuelPrice={false}
+      />
       <ChartLegend
         data={data}
         colorMap={colorMap}

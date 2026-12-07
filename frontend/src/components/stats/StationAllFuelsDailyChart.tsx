@@ -27,9 +27,13 @@ import {
   CHART_HEIGHT,
   useChartDateFormatters,
   buildColorMap,
+  MobileChartTooltipCard,
+  useMobileTooltip,
+  createMobileTooltip,
 } from "./chartUtils";
 import type { DailyPricePoint } from "@/lib/api";
 import { getFuelTypeLabel } from "@/lib/fuelType";
+import { useIsMobile } from "@/lib/hooks/useIsMobile";
 
 interface StationAllFuelsDailyChartProps {
   data: DailyPricePoint[];
@@ -45,6 +49,7 @@ export default function StationAllFuelsDailyChart({
   const axisColor = useAxisColor();
   const chartKey = useChartKey(data);
   const { formatAxisDate, formatTooltipDate } = useChartDateFormatters();
+  const isMobile = useIsMobile();
 
   const fuelLabels = useMemo(
     () => ({
@@ -70,6 +75,18 @@ export default function StationAllFuelsDailyChart({
       })),
     [data, fuelLabels],
   );
+  const { tooltip, setTooltip } = useMobileTooltip(
+    chartData.length > 0
+      ? createMobileTooltip(
+          chartData[0].date,
+          FUEL_KEYS.map((key) => ({
+            name: fuelLabels[key],
+            value: chartData[0][fuelLabels[key]] as number,
+            color: colorMap.get(fuelLabels[key]),
+          })).filter((entry) => entry.value != null),
+        )
+      : null,
+  );
 
   // Calculate Y-axis ticks ending in .009
   const ticks = useMemo(() => {
@@ -84,60 +101,72 @@ export default function StationAllFuelsDailyChart({
   }
 
   return (
-    <div className={`w-full ${CHART_HEIGHT} -mx-2 sm:mx-0`}>
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart
-          key={chartKey}
-          data={chartData}
-          margin={{ top: 10, right: 10, left: 0, bottom: 10 }}
-        >
-          <CartesianGrid {...gridConfig} />
-          <XAxis
-            dataKey="date"
-            {...axisConfig.xAxis}
-            stroke={axisColor}
-            tickFormatter={formatAxisDate}
-          />
-          <YAxis
-            {...axisConfig.yAxis}
-            width={50}
-            stroke={axisColor}
-            domain={
-              ticks && ticks.length >= 2
-                ? [ticks[0], ticks[ticks.length - 1]]
-                : ["auto", "auto"]
-            }
-            tick={createYAxisTick(axisColor, renderSvgFuelPrice)}
-            ticks={ticks}
-          />
-          <Tooltip
-            content={
-              <ChartTooltip labelFormatter={formatTooltipDate} isFuelPrice />
-            }
-          />
-          <Legend
-            iconType="plainline"
-            formatter={renderLegendText}
-            {...legendConfig}
-          />
-          {FUEL_KEYS.map((key) => {
-            const label = fuelLabels[key];
-            return (
-              <Line
-                key={label}
-                type="monotone"
-                dataKey={label}
-                stroke={colorMap.get(label)}
-                name={label}
-                strokeWidth={2}
-                dot={false}
-                connectNulls
-                legendType="plainline"
+    <div className="w-full">
+      <div className={`w-full ${CHART_HEIGHT} -mx-2 sm:mx-0`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart
+            key={chartKey}
+            data={chartData}
+            margin={{ top: 10, right: 10, left: 0, bottom: 10 }}
+          >
+            <CartesianGrid {...gridConfig} />
+            <XAxis
+              dataKey="date"
+              {...axisConfig.xAxis}
+              stroke={axisColor}
+              tickFormatter={formatAxisDate}
+            />
+            <YAxis
+              {...axisConfig.yAxis}
+              width={50}
+              stroke={axisColor}
+              domain={
+                ticks && ticks.length >= 2
+                  ? [ticks[0], ticks[ticks.length - 1]]
+                  : ["auto", "auto"]
+              }
+              tick={createYAxisTick(axisColor, renderSvgFuelPrice)}
+              ticks={ticks}
+            />
+            <Tooltip
+              content={
+                <ChartTooltip
+                  labelFormatter={formatTooltipDate}
+                  isFuelPrice
+                  onMobileTooltipChange={setTooltip}
+                />
+              }
+            />
+            {!isMobile && (
+              <Legend
+                iconType="plainline"
+                formatter={renderLegendText}
+                {...legendConfig}
               />
-            );
-          })}
-        </LineChart>
-      </ResponsiveContainer>
+            )}
+            {FUEL_KEYS.map((key) => {
+              const label = fuelLabels[key];
+              return (
+                <Line
+                  key={label}
+                  type="monotone"
+                  dataKey={label}
+                  stroke={colorMap.get(label)}
+                  name={label}
+                  strokeWidth={2}
+                  dot={false}
+                  connectNulls
+                  legendType="plainline"
+                />
+              );
+            })}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <MobileChartTooltipCard
+        tooltip={tooltip}
+        labelFormatter={formatTooltipDate}
+      />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { TooltipProps } from "recharts";
 import {
   chartClassNames,
@@ -7,6 +7,7 @@ import {
 import { renderSvgFuelPrice } from "@/lib/formatPrice";
 import { useLocalization, useTranslation } from "@/lib/i18n/LanguageContext";
 import { useIsMobile } from "@/lib/hooks/useIsMobile";
+import { MobileChartCard } from "@/components/common/MobileChartCard";
 
 /** Consistent chart height across all stats charts */
 export const CHART_HEIGHT = "h-72 sm:h-64";
@@ -134,6 +135,36 @@ interface ChartTooltipProps extends TooltipProps<number, string> {
   labelFormatter?: (label: string) => string;
   /** Whether values represent fuel prices (will use renderSvgFuelPrice) */
   isFuelPrice?: boolean;
+  mobileCard?: boolean;
+  onMobileTooltipChange?: React.Dispatch<
+    React.SetStateAction<TooltipProps<number, string> | null>
+  >;
+}
+
+export function useMobileTooltip(
+  defaultTooltip: TooltipProps<number, string> | null = null,
+) {
+  const [tooltip, setTooltip] = useState<TooltipProps<number, string> | null>(
+    null,
+  );
+  useEffect(() => {
+    if (defaultTooltip) {
+      setTooltip((current) => current ?? defaultTooltip);
+    }
+  }, [defaultTooltip]);
+  return { tooltip, setTooltip };
+}
+
+export function createMobileTooltip(
+  label: string,
+  payload: Array<{
+    name: string;
+    value: number;
+    color?: string;
+    strokeDasharray?: string;
+  }>,
+): TooltipProps<number, string> {
+  return { active: true, label, payload };
 }
 
 export function ChartTooltip({
@@ -142,9 +173,31 @@ export function ChartTooltip({
   label,
   labelFormatter,
   isFuelPrice = true,
+  mobileCard = false,
+  onMobileTooltipChange,
 }: ChartTooltipProps) {
   const isMobile = useIsMobile();
-  if (isMobile || !active || !payload?.length) return null;
+  useEffect(() => {
+    if (active && payload?.length) {
+      onMobileTooltipChange?.((current) => {
+        const next = { active, payload, label };
+        if (
+          current?.label === next.label &&
+          current?.payload?.length === next.payload.length &&
+          current.payload.every(
+            (entry, index) =>
+              entry.name === next.payload?.[index]?.name &&
+              entry.value === next.payload?.[index]?.value,
+          )
+        ) {
+          return current;
+        }
+        return next;
+      });
+    }
+  }, [active, label, onMobileTooltipChange, payload]);
+
+  if ((!mobileCard && isMobile) || !active || !payload?.length) return null;
 
   const sorted = [...payload]
     .filter((entry) => entry.value != null)
@@ -157,10 +210,16 @@ export function ChartTooltip({
 
   return (
     <div
-      className="p-3 rounded-lg shadow-lg"
-      style={customTooltipContainerStyle}
+      className={mobileCard ? "text-sm" : "p-3 rounded-lg shadow-lg"}
+      style={mobileCard ? undefined : customTooltipContainerStyle}
     >
-      <p className="text-gray-300 text-sm mb-2">
+      <p
+        className={
+          mobileCard
+            ? "text-primary font-medium mb-2"
+            : "text-gray-300 text-sm mb-2"
+        }
+      >
         {labelFormatter ? labelFormatter(String(label)) : label}
       </p>
       <div className="space-y-1 text-sm">
@@ -169,7 +228,11 @@ export function ChartTooltip({
             key={entry.name}
             className="flex justify-between items-center gap-4"
           >
-            <span className="flex items-center gap-1.5 text-gray-400">
+            <span
+              className={`flex items-center gap-1.5 ${
+                mobileCard ? "text-secondary" : "text-gray-400"
+              }`}
+            >
               {entry.strokeDasharray ? (
                 <svg width="12" height="10" className="shrink-0">
                   <line
@@ -200,6 +263,31 @@ export function ChartTooltip({
   );
 }
 
+export function MobileChartTooltipCard({
+  tooltip,
+  labelFormatter,
+  isFuelPrice = true,
+}: {
+  tooltip: TooltipProps<number, string> | null;
+  labelFormatter?: (label: string) => string;
+  isFuelPrice?: boolean;
+}) {
+  const isMobile = useIsMobile();
+  if (!isMobile) return null;
+  if (!tooltip) return null;
+  return (
+    <MobileChartCard>
+      <ChartTooltip
+        {...tooltip}
+        active
+        mobileCard
+        labelFormatter={labelFormatter}
+        isFuelPrice={isFuelPrice}
+      />
+    </MobileChartCard>
+  );
+}
+
 interface ChartLegendProps {
   data: DetailAggregate[];
   colorMap?: Map<string, string>;
@@ -216,6 +304,7 @@ export function ChartLegend({
   colorMap: externalColorMap,
   overlayEntities,
 }: ChartLegendProps) {
+  const isMobile = useIsMobile();
   const allEntities = Array.from(new Set(data.map((d) => d.entity))).sort();
   const colorMap = externalColorMap ?? buildColorMap(allEntities);
 
@@ -226,7 +315,7 @@ export function ChartLegend({
     ? allEntities.filter((e) => !overlayEntities.has(e))
     : allEntities;
 
-  if (allEntities.length === 0) return null;
+  if (isMobile || allEntities.length === 0) return null;
 
   return (
     <div className={chartClassNames.legendContainer}>
